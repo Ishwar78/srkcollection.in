@@ -11,7 +11,7 @@ router.get('/', async (req, res) => {
     const videos = await Video.find({ isActive: true })
       .sort({ order: 1, createdAt: -1 })
       .lean();
-    
+
     res.json({
       success: true,
       videos,
@@ -29,7 +29,7 @@ router.get('/admin/all', authMiddleware, adminMiddleware, async (req, res) => {
     const videos = await Video.find()
       .sort({ order: 1, createdAt: -1 })
       .lean();
-    
+
     res.json({
       success: true,
       videos,
@@ -64,13 +64,15 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+import upload from '../middleware/upload.js';
+
 // Create video (admin)
-router.post('/', authMiddleware, adminMiddleware, async (req, res) => {
+router.post('/', authMiddleware, adminMiddleware, upload.single('video'), async (req, res) => {
   try {
     const {
       title,
       description,
-      url,
+      url, // Allow URL string as fallback or if no file uploaded
       category,
       price,
       originalPrice,
@@ -80,14 +82,20 @@ router.post('/', authMiddleware, adminMiddleware, async (req, res) => {
       order,
     } = req.body;
 
-    if (!title || !url || !price || !originalPrice) {
+    // If file uploaded, use its path
+    let videoUrl = url;
+    if (req.file) {
+      videoUrl = `${req.protocol}://${req.get('host')}/uploads/videos/${req.file.filename}`;
+    }
+
+    if (!title || !videoUrl || !price || !originalPrice) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
     const video = new Video({
       title,
       description: description || '',
-      url,
+      url: videoUrl,
       category: category || 'ETHNIC WEAR',
       price: parseFloat(price),
       originalPrice: parseFloat(originalPrice),
@@ -110,7 +118,7 @@ router.post('/', authMiddleware, adminMiddleware, async (req, res) => {
 });
 
 // Update video (admin)
-router.put('/:id', authMiddleware, adminMiddleware, async (req, res) => {
+router.put('/:id', authMiddleware, adminMiddleware, upload.single('video'), async (req, res) => {
   try {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid video ID' });
@@ -129,21 +137,29 @@ router.put('/:id', authMiddleware, adminMiddleware, async (req, res) => {
       order,
     } = req.body;
 
+    const updateData = {
+      title,
+      description,
+      category,
+      price: price ? parseFloat(price) : undefined,
+      originalPrice: originalPrice ? parseFloat(originalPrice) : undefined,
+      badge,
+      productId,
+      isActive,
+      order,
+      updatedAt: new Date(),
+    };
+
+    // If file uploaded, update URL
+    if (req.file) {
+      updateData.url = `${req.protocol}://${req.get('host')}/uploads/videos/${req.file.filename}`;
+    } else if (url) {
+      updateData.url = url;
+    }
+
     const video = await Video.findByIdAndUpdate(
       req.params.id,
-      {
-        title,
-        description,
-        url,
-        category,
-        price: price ? parseFloat(price) : undefined,
-        originalPrice: originalPrice ? parseFloat(originalPrice) : undefined,
-        badge,
-        productId,
-        isActive,
-        order,
-        updatedAt: new Date(),
-      },
+      updateData,
       { new: true }
     );
 

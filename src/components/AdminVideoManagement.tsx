@@ -146,6 +146,7 @@ const AdminVideoManagement = () => {
     productId: "",
     order: "0"
   });
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
 
   // Load videos on mount
   useEffect(() => {
@@ -178,35 +179,42 @@ const AdminVideoManagement = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.title || !formData.url || !formData.price || !formData.originalPrice) {
-      toast.error("Title, URL, price and original price are required");
+    if (!formData.title || (!formData.url && !uploadFile) || !formData.price || !formData.originalPrice) {
+      toast.error("Title, Video Source, price and original price are required");
       return;
     }
 
     setIsSaving(true);
     try {
-      const payload = {
-        title: formData.title,
-        description: formData.description,
-        url: formData.url,
-        category: formData.category,
-        price: parseFloat(formData.price),
-        originalPrice: parseFloat(formData.originalPrice),
-        badge: formData.badge && formData.badge !== 'none' ? formData.badge : null,
-        isActive: formData.isActive,
-        productId: formData.productId,
-        order: parseInt(formData.order) || 0,
-      };
+      const payload = new FormData();
+      payload.append('title', formData.title);
+      payload.append('description', formData.description || '');
+      // Only append URL if no file is being uploaded, or if it's the existing URL
+      if (!uploadFile && formData.url) {
+        payload.append('url', formData.url);
+      }
+      payload.append('category', formData.category || 'ETHNIC WEAR');
+      payload.append('price', formData.price);
+      payload.append('originalPrice', formData.originalPrice);
+      if (formData.badge && formData.badge !== 'none') {
+        payload.append('badge', formData.badge);
+      }
+      payload.append('isActive', String(formData.isActive));
+      payload.append('productId', formData.productId || '');
+      payload.append('order', String(formData.order || 0));
+
+      if (uploadFile) {
+        payload.append('video', uploadFile);
+      }
 
       if (editingVideo?._id) {
         // Update video
         const response = await fetch(`${API_URL}/videos/${editingVideo._id}`, {
           method: 'PUT',
           headers: {
-            'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
           },
-          body: JSON.stringify(payload),
+          body: payload,
         });
 
         if (!response.ok) {
@@ -219,10 +227,9 @@ const AdminVideoManagement = () => {
         const response = await fetch(`${API_URL}/videos`, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`,
           },
-          body: JSON.stringify(payload),
+          body: payload,
         });
 
         if (!response.ok) {
@@ -257,6 +264,7 @@ const AdminVideoManagement = () => {
       order: "0"
     });
     setEditingVideo(null);
+    setUploadFile(null);
     setIsDialogOpen(false);
   };
 
@@ -274,6 +282,7 @@ const AdminVideoManagement = () => {
       productId: video.productId,
       order: video.order?.toString() || "0"
     });
+    setUploadFile(null);
     setIsDialogOpen(true);
   };
 
@@ -364,20 +373,91 @@ const AdminVideoManagement = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="url">Video URL</Label>
+                <Label htmlFor="url">Video Source</Label>
+                <div className="flex gap-2 mb-2">
+                  <Button
+                    type="button"
+                    variant={!uploadFile ? "default" : "outline"}
+                    onClick={() => {
+                      setUploadFile(null);
+                      setFormData({ ...formData, url: "" }); // Clear URL when switching to manual input
+                    }}
+                    className="flex-1"
+                  >
+                    URL Link
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={uploadFile ? "default" : "outline"}
+                    onClick={() => {
+                      document.getElementById('video-upload')?.click();
+                    }}
+                    className="flex-1"
+                  >
+                    Upload File
+                  </Button>
+                </div>
+
                 <Input
-                  id="url"
-                  value={formData.url}
-                  onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                  placeholder="https://... (YouTube, Instagram, TikTok, Vimeo, or direct video link)"
-                  type="url"
-                  required
+                  id="video-upload"
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      const file = e.target.files[0];
+                      if (file.size > 15 * 1024 * 1024) {
+                        toast.error("File size must be less than 15MB");
+                        return;
+                      }
+                      setUploadFile(file);
+                      // Create a preview URL for the local file
+                      setFormData({ ...formData, url: URL.createObjectURL(file) });
+                    }
+                  }}
                 />
-                <p className="text-xs text-muted-foreground mt-2">
-                  ✅ Supports: YouTube links • Instagram Reels/Posts • TikTok videos • Vimeo • Direct MP4/WebM links (Pixabay, Pexels, etc.)
-                </p>
+
+                {!uploadFile ? (
+                  <>
+                    <Input
+                      id="url"
+                      value={formData.url}
+                      onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+                      placeholder="https://... (YouTube, Instagram, TikTok, Vimeo, or direct video link)"
+                      type="url"
+                      required={!uploadFile}
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      ✅ Supports: YouTube links • Instagram Reels/Posts • TikTok videos • Vimeo • Direct MP4/WebM links (Pixabay, Pexels, etc.)
+                    </p>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2 p-3 border rounded-md bg-muted/50">
+                    <Video className="h-4 w-4 text-primary" />
+                    <span className="text-sm truncate flex-1 font-medium">{uploadFile.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {(uploadFile.size / (1024 * 1024)).toFixed(2)} MB
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setUploadFile(null);
+                        setFormData({ ...formData, url: "" });
+                      }}
+                      className="h-8 w-8 p-0"
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                )}
+
                 {formData.url && (
-                  <VideoPreview url={formData.url} />
+                  <div className="mt-2">
+                    <Label className="text-xs text-muted-foreground mb-1 block">Preview</Label>
+                    <VideoPreview url={formData.url} />
+                  </div>
                 )}
               </div>
 

@@ -1,5 +1,16 @@
 import { Link } from "react-router-dom";
-import { MapPin, Phone, Mail, Clock, Facebook, Instagram, Twitter, Youtube } from "lucide-react";
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  Facebook,
+  Instagram,
+  Twitter,
+  Youtube,
+  Plus,
+  Minus,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -30,7 +41,13 @@ const footerLinks = {
 export default function Footer() {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const API_URL = import.meta.env.VITE_API_URL || '/api';
+  const [openSection, setOpenSection] = useState<string | null>(null);
+
+  const API_URL = import.meta.env.VITE_API_URL || "/api";
+
+  const toggleSection = (section: string) => {
+    setOpenSection(openSection === section ? null : section);
+  };
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,10 +60,8 @@ export default function Footer() {
     setIsLoading(true);
     try {
       const response = await fetch(`${API_URL}/newsletter/subscribe`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
 
@@ -60,7 +75,7 @@ export default function Footer() {
       toast.success("Successfully subscribed to our newsletter!");
       setEmail("");
     } catch (error) {
-      console.error('Error subscribing:', error);
+      console.error("Error subscribing:", error);
       toast.error("Failed to subscribe. Please try again.");
     } finally {
       setIsLoading(false);
@@ -69,7 +84,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-primary text-primary-foreground">
-      {/* Newsletter Section */}
+      {/* ================= Newsletter Section ================= */}
       <div className="border-b border-primary-foreground/10">
         <div className="container mx-auto px-4 py-12">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
@@ -81,7 +96,11 @@ export default function Footer() {
                 Get exclusive offers, new arrivals & style tips
               </p>
             </div>
-            <form className="flex gap-3 w-full lg:w-auto" onSubmit={handleSubscribe}>
+
+            <form
+              className="flex gap-3 w-full lg:w-auto"
+              onSubmit={handleSubscribe}
+            >
               <input
                 type="email"
                 placeholder="Enter your email"
@@ -103,7 +122,7 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Main Footer */}
+      {/* ================= Main Footer ================= */}
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Brand Column */}
@@ -113,23 +132,29 @@ export default function Footer() {
                 ShreeradheKrishnacollection
               </span>
             </Link>
+
             <p className="text-primary-foreground/70 mb-6 max-w-sm">
-              Celebrating the rich heritage of Indian ethnic wear with contemporary designs.
-              Each piece tells a story of tradition and elegance.
+              Celebrating the rich heritage of Indian ethnic wear with
+              contemporary designs. Each piece tells a story of tradition and
+              elegance.
             </p>
+
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-primary-foreground/70">
                 <MapPin className="h-5 w-5 text-gold" />
-                <span>Mumbai, India</span>
+                <span>Rohtak ,Haryana, India</span>
               </div>
+
               <div className="flex items-center gap-3 text-primary-foreground/70">
                 <Phone className="h-5 w-5 text-gold" />
-                <span>+91 98765 43210</span>
+                <span>+91 93062 82979</span>
               </div>
+
               <div className="flex items-center gap-3 text-primary-foreground/70">
                 <Mail className="h-5 w-5 text-gold" />
                 <span>shreeradhekrishnacollection2@gmail.com</span>
               </div>
+
               <div className="flex items-center gap-3 text-primary-foreground/70">
                 <Clock className="h-5 w-5 text-gold" />
                 <span>Mon-Sat: 10AM - 8PM</span>
@@ -137,10 +162,22 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Links Columns */}
+          {/* ================= SHOP ================= */}
           <div>
-            <h4 className="font-display text-lg font-semibold mb-4">Shop</h4>
-            <ul className="space-y-2">
+            <button
+              onClick={() => toggleSection("shop")}
+              className="flex justify-between items-center w-full font-display text-lg font-semibold mb-4 md:cursor-default"
+            >
+              Shop
+              <span className="md:hidden">
+                {openSection === "shop" ? <Minus /> : <Plus />}
+              </span>
+            </button>
+
+            <ul
+              className={`space-y-2 ${openSection === "shop" ? "block" : "hidden"
+                } md:block`}
+            >
               {footerLinks.shop.map((link) => (
                 <li key={link.name}>
                   <Link
@@ -154,9 +191,22 @@ export default function Footer() {
             </ul>
           </div>
 
+          {/* ================= SUPPORT ================= */}
           <div>
-            <h4 className="font-display text-lg font-semibold mb-4">Support</h4>
-            <ul className="space-y-2">
+            <button
+              onClick={() => toggleSection("support")}
+              className="flex justify-between items-center w-full font-display text-lg font-semibold mb-4 md:cursor-default"
+            >
+              Support
+              <span className="md:hidden">
+                {openSection === "support" ? <Minus /> : <Plus />}
+              </span>
+            </button>
+
+            <ul
+              className={`space-y-2 ${openSection === "support" ? "block" : "hidden"
+                } md:block`}
+            >
               {footerLinks.support.map((link) => (
                 <li key={link.name}>
                   <Link
@@ -170,9 +220,22 @@ export default function Footer() {
             </ul>
           </div>
 
+          {/* ================= COMPANY ================= */}
           <div>
-            <h4 className="font-display text-lg font-semibold mb-4">Company</h4>
-            <ul className="space-y-2">
+            <button
+              onClick={() => toggleSection("company")}
+              className="flex justify-between items-center w-full font-display text-lg font-semibold mb-4 md:cursor-default"
+            >
+              Company
+              <span className="md:hidden">
+                {openSection === "company" ? <Minus /> : <Plus />}
+              </span>
+            </button>
+
+            <ul
+              className={`space-y-2 ${openSection === "company" ? "block" : "hidden"
+                } md:block`}
+            >
               {footerLinks.company.map((link) => (
                 <li key={link.name}>
                   <Link
@@ -187,51 +250,54 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Social & Payment */}
+        {/* ================= Social & Payment ================= */}
         <div className="border-t border-primary-foreground/10 mt-12 pt-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            {/* Social Links */}
             <div className="flex items-center gap-4">
-              <span className="text-primary-foreground/70 text-sm">Share & Follow page for more:</span>
+              <span className="text-primary-foreground/70 text-sm">
+                Share & Follow page for more:
+              </span>
+
               <div className="flex gap-3">
                 <a
                   href="https://www.facebook.com/share/17nXrxJbYA/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="h-10 w-10 rounded-full border border-primary-foreground/20 flex items-center justify-center text-primary-foreground/70 hover:text-gold hover:border-gold transition-colors"
-                  title="Follow us on Facebook"
                 >
                   <Facebook className="h-5 w-5" />
                 </a>
+
                 <a
-                  href="https://www.instagram.com/shreeradhekrishnacollection97?igsh=MWt6dDk0NmR5ZDBxbw=="
+                  href="https://www.instagram.com/shreeradhekrishnacollection97"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="h-10 w-10 rounded-full border border-primary-foreground/20 flex items-center justify-center text-primary-foreground/70 hover:text-gold hover:border-gold transition-colors"
-                  title="Follow us on Instagram"
                 >
                   <Instagram className="h-5 w-5" />
                 </a>
+
                 <a
                   href="#"
                   className="h-10 w-10 rounded-full border border-primary-foreground/20 flex items-center justify-center text-primary-foreground/70 hover:text-gold hover:border-gold transition-colors"
-                  title="Follow us on Twitter"
                 >
                   <Twitter className="h-5 w-5" />
                 </a>
+
                 <a
                   href="#"
                   className="h-10 w-10 rounded-full border border-primary-foreground/20 flex items-center justify-center text-primary-foreground/70 hover:text-gold hover:border-gold transition-colors"
-                  title="Follow us on YouTube"
                 >
                   <Youtube className="h-5 w-5" />
                 </a>
               </div>
             </div>
 
-            {/* Payment Methods */}
             <div className="flex items-center gap-4">
-              <span className="text-primary-foreground/70 text-sm">We accept:</span>
+              <span className="text-primary-foreground/70 text-sm">
+                We accept:
+              </span>
+
               <div className="flex gap-2">
                 {["Visa", "Mastercard", "UPI", "PayPal"].map((method) => (
                   <span
@@ -246,10 +312,11 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Copyright */}
+        {/* ================= Copyright ================= */}
         <div className="text-center mt-8 pt-8 border-t border-primary-foreground/10">
           <p className="text-primary-foreground/50 text-sm">
-            © {new Date().getFullYear()} Vasstra. All rights reserved. | Designed with ♥ in India
+            © {new Date().getFullYear()} Vasstra. All rights reserved. | Designed
+            with ♥ in India
           </p>
         </div>
       </div>
