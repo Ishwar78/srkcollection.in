@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const videoSchema = new mongoose.Schema({
   title: {
     type: String,
-    required: true,
+    default: 'Untitled Video',
     trim: true
   },
   description: {
@@ -12,7 +12,7 @@ const videoSchema = new mongoose.Schema({
   },
   url: {
     type: String,
-    required: true,
+    default: '',
   },
   category: {
     type: String,
@@ -21,12 +21,12 @@ const videoSchema = new mongoose.Schema({
   },
   price: {
     type: Number,
-    required: true,
+    default: 0,
     min: 0
   },
   originalPrice: {
     type: Number,
-    required: true,
+    default: 0,
     min: 0
   },
   badge: {

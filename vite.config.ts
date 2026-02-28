@@ -127,8 +127,8 @@ export default defineConfig(({ mode }) => ({
           },
         ],
 
-        // 👇 Offline page sirf frontend routes ke liye
-        navigateFallback: "/offline.html",
+        // 👇 SPA fallback to allow React router to handle the route
+        navigateFallback: "/index.html",
       },
     }),
   ].filter(Boolean),

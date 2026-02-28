@@ -8,9 +8,18 @@ const router = express.Router();
 // Get all active videos (public)
 router.get('/', async (req, res) => {
   try {
-    const videos = await Video.find({ isActive: true })
+    let videos = await Video.find({ isActive: true })
       .sort({ order: 1, createdAt: -1 })
       .lean();
+
+    // Fix HTTP mixed content for existing videos
+    videos = videos.map(v => {
+      if (v.url && v.url.includes('http://')) {
+        // Enforce https for production domain
+        v.url = v.url.replace('http://', 'https://');
+      }
+      return v;
+    });
 
     res.json({
       success: true,
@@ -26,9 +35,17 @@ router.get('/', async (req, res) => {
 // Get all videos (admin - including inactive)
 router.get('/admin/all', authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const videos = await Video.find()
+    let videos = await Video.find()
       .sort({ order: 1, createdAt: -1 })
       .lean();
+
+    // Fix HTTP mixed content for existing videos
+    videos = videos.map(v => {
+      if (v.url && v.url.includes('http://')) {
+        v.url = v.url.replace('http://', 'https://');
+      }
+      return v;
+    });
 
     res.json({
       success: true,
@@ -52,6 +69,10 @@ router.get('/:id', async (req, res) => {
 
     if (!video) {
       return res.status(404).json({ error: 'Video not found' });
+    }
+
+    if (video.url && video.url.includes('http://')) {
+      video.url = video.url.replace('http://', 'https://');
     }
 
     res.json({
@@ -85,20 +106,19 @@ router.post('/', authMiddleware, adminMiddleware, upload.single('video'), async 
     // If file uploaded, use its path
     let videoUrl = url;
     if (req.file) {
-      videoUrl = `${req.protocol}://${req.get('host')}/uploads/videos/${req.file.filename}`;
-    }
-
-    if (!title || !videoUrl || !price || !originalPrice) {
-      return res.status(400).json({ error: 'Missing required fields' });
+      const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+      const host = req.get('host');
+      const secureProtocol = host.includes('localhost') || host.includes('127.0.0.1') ? protocol : 'https';
+      videoUrl = `${secureProtocol}://${host}/uploads/videos/${req.file.filename}`;
     }
 
     const video = new Video({
-      title,
+      title: title || 'Untitled Video',
       description: description || '',
-      url: videoUrl,
+      url: videoUrl || '',
       category: category || 'ETHNIC WEAR',
-      price: parseFloat(price),
-      originalPrice: parseFloat(originalPrice),
+      price: price ? parseFloat(price) : 0,
+      originalPrice: originalPrice ? parseFloat(originalPrice) : 0,
       badge: badge || null,
       productId: productId || '',
       isActive: isActive !== undefined ? isActive : true,
@@ -152,7 +172,10 @@ router.put('/:id', authMiddleware, adminMiddleware, upload.single('video'), asyn
 
     // If file uploaded, update URL
     if (req.file) {
-      updateData.url = `${req.protocol}://${req.get('host')}/uploads/videos/${req.file.filename}`;
+      const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+      const host = req.get('host');
+      const secureProtocol = host.includes('localhost') || host.includes('127.0.0.1') ? protocol : 'https';
+      updateData.url = `${secureProtocol}://${host}/uploads/videos/${req.file.filename}`;
     } else if (url) {
       updateData.url = url;
     }

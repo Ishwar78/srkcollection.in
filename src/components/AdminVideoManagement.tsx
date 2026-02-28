@@ -179,11 +179,6 @@ const AdminVideoManagement = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.title || (!formData.url && !uploadFile) || !formData.price || !formData.originalPrice) {
-      toast.error("Title, Video Source, price and original price are required");
-      return;
-    }
-
     setIsSaving(true);
     try {
       const payload = new FormData();
@@ -354,7 +349,7 @@ const AdminVideoManagement = () => {
               Add Video
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
                 {editingVideo ? "Edit Video" : "Add New Video"}
@@ -368,7 +363,6 @@ const AdminVideoManagement = () => {
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g., Festive Special Dress"
-                  required
                 />
               </div>
 
@@ -425,7 +419,6 @@ const AdminVideoManagement = () => {
                       onChange={(e) => setFormData({ ...formData, url: e.target.value })}
                       placeholder="https://... (YouTube, Instagram, TikTok, Vimeo, or direct video link)"
                       type="url"
-                      required={!uploadFile}
                     />
                     <p className="text-xs text-muted-foreground mt-2">
                       ✅ Supports: YouTube links • Instagram Reels/Posts • TikTok videos • Vimeo • Direct MP4/WebM links (Pixabay, Pexels, etc.)
@@ -512,7 +505,6 @@ const AdminVideoManagement = () => {
                     placeholder="0"
                     min="0"
                     step="0.01"
-                    required
                   />
                 </div>
 
@@ -526,7 +518,6 @@ const AdminVideoManagement = () => {
                     placeholder="0"
                     min="0"
                     step="0.01"
-                    required
                   />
                 </div>
               </div>

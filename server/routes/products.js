@@ -186,6 +186,7 @@ router.post('/', authMiddleware, adminMiddleware, async (req, res) => {
       isNewProduct,
       isBestseller,
       isWinter,
+      isSummer,
       manualViewCount,
       videoUrl,
     } = req.body;
